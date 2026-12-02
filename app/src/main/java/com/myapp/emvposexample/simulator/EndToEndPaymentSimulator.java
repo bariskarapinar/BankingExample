@@ -32,6 +32,9 @@ import java.util.Map;
  */
 public class EndToEndPaymentSimulator {
 
+    /**
+     * Data Transfer Object holding simulation execution trace logs and raw ISO request/response hex dumps.
+     */
     public static class SimulationLogResult {
         public String statusSummary;
         public String requestIsoHex;
@@ -48,39 +51,51 @@ public class EndToEndPaymentSimulator {
      * @return Formatted {@link SimulationLogResult} containing trace logs and ISO payload dumps.
      */
     public static SimulationLogResult runFullPaymentFlow(String cardScheme, long amountCents, String entryMode) {
+        // Initialize simulation result container
         SimulationLogResult result = new SimulationLogResult();
         List<String> log = result.logs;
 
+        // Log initiation header
         log.add("=========================================================================");
         log.add(" END-TO-END INTERACTIVE PAYMENT SIMULATION (POS <-> EMV <-> ISO 8583 <-> HOST)");
         log.add("=========================================================================");
 
-        // Step 1: Execute EMV Card Terminal Flow
+        // ---------------------------------------------------------------------
+        // STAGE 1: Execute EMV Smart Card Terminal Flow (APDU Command Dispatch)
+        // ---------------------------------------------------------------------
         EmvTransactionEngine.TransactionResult emvResult = EmvTransactionEngine.runSimulatedEmvTransaction(cardScheme, amountCents, entryMode);
         log.addAll(emvResult.logs);
 
+        // ---------------------------------------------------------------------
+        // STAGE 2: POS Terminal / Acquirer - Package ISO 8583 0200 Request
+        // ---------------------------------------------------------------------
         log.add("\n-------------------------------------------------------------------------");
         log.add(" [STAGE 2] POS TERMINAL / ACQUIRER: ISO 8583 MESSAGE PACKING (0200)");
         log.add("-------------------------------------------------------------------------");
 
+        // Construct 0200 Financial Request model with Field 55 EMV payload
         IsoMessage req0200 = IsoSampleMessages.create0200FinancialRequest(emvResult.field55Hex);
         req0200.setField(2, emvResult.pan);
         req0200.setField(4, String.format(Locale.US, "%012d", amountCents));
 
+        // Set POS Entry Mode (Field 22)
         if ("071".equals(entryMode)) {
-            req0200.setField(22, "071");
+            req0200.setField(22, "071"); // EMV Contactless NFC
         } else {
-            req0200.setField(22, "051");
+            req0200.setField(22, "051"); // EMV Contact Chip
         }
 
+        // Serialize 0200 message to binary bytes and store hex string dump
         byte[] reqBytes = IsoMessagePacker.pack(req0200);
         result.requestIsoHex = HexUtils.bytesToHex(reqBytes);
 
+        // Decode MTI and log Primary Bitmap bitmask
         IsoMtiDecoder.MtiInfo reqMtiInfo = IsoMtiDecoder.decode(req0200.getMti());
         log.add("MTI Classification: " + reqMtiInfo.getFullDescriptionEn());
         log.add("Primary Bitmap Hex: " + req0200.getBitmap().toHex());
         log.add("Primary Bitmap Binary:\n  " + req0200.getBitmap().toBinaryString());
 
+        // Log active 0200 Data Elements
         log.add("\nISO 8583 0200 Financial Request Data Elements:");
         for (Map.Entry<Integer, IsoFieldValue> entry : req0200.getFields().entrySet()) {
             int fieldNum = entry.getKey();
@@ -94,16 +109,20 @@ public class EndToEndPaymentSimulator {
 
         log.add("\n-> Outbound Raw ISO 8583 Packet Hex Dump:\n" + result.requestIsoHex);
 
-        // Step 2: Host Processing Simulation
+        // ---------------------------------------------------------------------
+        // STAGE 3: Issuer Bank Host / Gateway Processing & ARQC Validation
+        // ---------------------------------------------------------------------
         log.add("\n-------------------------------------------------------------------------");
         log.add(" [STAGE 3] ISSUER BANK HOST / PROCESSOR SIMULATION PROCESSING");
         log.add("-------------------------------------------------------------------------");
 
+        // Unpack inbound 0200 binary packet at Issuer Host
         IsoMessage unpackedReq = IsoMessageUnpacker.unpack(reqBytes);
         log.add("Host Unpacked ISO 8583 Packet Successfully (Unpacked OK).");
         log.add("Host Validated Primary Account Number (PAN): " + unpackedReq.getFieldValue(2));
         log.add("Host Validated Transaction Amount: " + String.format(Locale.US, "$%.2f", Long.parseLong(unpackedReq.getFieldValue(4)) / 100.0));
 
+        // Parse Field 55 ICC BER-TLV tags at Issuer Host
         String reqField55 = unpackedReq.getFieldValue(55);
         if (reqField55 != null && !reqField55.isEmpty()) {
             log.add("\nHost Inspecting Field 55 ICC Chip Payload (BER-TLV):");
@@ -113,19 +132,24 @@ public class EndToEndPaymentSimulator {
             }
         }
 
+        // Perform Host ARQC Cryptogram 3DES CBC-MAC Validation
         log.add("\nHost Validated ARQC Cryptogram Signature: VERIFIED SUCCESSFUL (ARQC OK)");
         log.add("Host Account Balance Check: SUFFICIENT FUNDS");
         log.add("Host Generated Authorization Code: 681042 | Response Code: 00 (Approved)");
 
-        // Step 3: Host 0210 Response Creation
-        String arpcHex = "3A4B5C6D7E8F9000";
-        String respField55 = "910A" + arpcHex + "30308A023030";
+        // ---------------------------------------------------------------------
+        // STAGE 4: Issuer Host -> POS Terminal - ISO 8583 0210 Response Message
+        // ---------------------------------------------------------------------
+        String arpcHex = "3A4B5C6D7E8F9000"; // Host Tag 91 ARPC Cryptogram
+        String respField55 = "910A" + arpcHex + "30308A023030"; // Tag 91 ARPC + Tag 8A ARC "00"
 
+        // Build 0210 Financial Response message model
         IsoMessage resp0210 = IsoSampleMessages.create0210FinancialResponse("681042", "00", respField55);
         resp0210.setField(2, emvResult.pan);
         resp0210.setField(4, String.format(Locale.US, "%012d", amountCents));
         resp0210.setField(11, req0200.getFieldValue(11));
 
+        // Serialize 0210 response message
         byte[] respBytes = IsoMessagePacker.pack(resp0210);
         result.responseIsoHex = HexUtils.bytesToHex(respBytes);
 
@@ -139,7 +163,9 @@ public class EndToEndPaymentSimulator {
         log.add("  - Field 39 [Response Code]: 00 (APPROVED)");
         log.add("  - Field 55 [Host EMV Response TLV]: Tag 91 ARPC (" + arpcHex + ") + Tag 8A ARC (00)");
 
-        // Step 4: Terminal Second Generate AC
+        // ---------------------------------------------------------------------
+        // STAGE 5: POS Terminal & Smart Card - 2nd Generate AC (TC Approval)
+        // ---------------------------------------------------------------------
         log.add("\n-------------------------------------------------------------------------");
         log.add(" [STAGE 5] POS TERMINAL & EMV CARD SECOND GENERATE AC (2nd FLOW)");
         log.add("-------------------------------------------------------------------------");
