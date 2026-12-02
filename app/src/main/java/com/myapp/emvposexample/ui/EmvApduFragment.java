@@ -21,6 +21,17 @@ import com.myapp.emvposexample.emv.ApduCommand;
 import com.myapp.emvposexample.utils.HexUtils;
 import com.myapp.emvposexample.viewmodel.EmvApduViewModel;
 
+import java.util.Locale;
+
+/**
+ * Educational UI Fragment: ISO 7816 / EMV APDU Command Simulator Controller.
+ *
+ * <p>Controller for Tab 2 (APDU Simulator). Allows students and engineers to construct,
+ * select pre-configured presets, and execute ISO 7816 smart card APDU commands (SELECT, GPO, READ RECORD,
+ * VERIFY PIN, GENERATE AC) against a simulated EMV smart card kernel.</p>
+
+ * @author Android UI & Controllers Group
+ */
 public class EmvApduFragment extends Fragment {
 
     private EditText etCla, etIns, etP1, etP2, etApduData;
@@ -30,6 +41,7 @@ public class EmvApduFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        // Step 1: Inflate Tab 2 APDU Simulator layout view
         return inflater.inflate(R.layout.fragment_emv_apdu, container, false);
     }
 
@@ -37,8 +49,10 @@ public class EmvApduFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Step 2: Initialize ViewModel
         viewModel = new ViewModelProvider(this).get(EmvApduViewModel.class);
 
+        // Step 3: Bind UI widgets
         Spinner spApduPresets = view.findViewById(R.id.spApduPresets);
         etCla = view.findViewById(R.id.etCla);
         etIns = view.findViewById(R.id.etIns);
@@ -48,6 +62,7 @@ public class EmvApduFragment extends Fragment {
         Button btnSendApdu = view.findViewById(R.id.btnSendApdu);
         tvApduResult = view.findViewById(R.id.tvApduResult);
 
+        // Step 4: Attach ViewModel LiveData observers
         viewModel.getSelectedCommand().observe(getViewLifecycleOwner(), cmd -> {
             if (cmd != null) {
                 fillFields(cmd);
@@ -60,6 +75,7 @@ public class EmvApduFragment extends Fragment {
             }
         });
 
+        // Step 5: Configure pre-defined APDU command preset options
         String[] presets = new String[]{
                 "SELECT PSE (12PAY.SYS.DDF01)",
                 "SELECT PPSE (2PAY.SYS.DDF01)",
@@ -71,12 +87,14 @@ public class EmvApduFragment extends Fragment {
                 "1st GENERATE AC (ARQC Request)"
         };
 
+        // Step 6: Set custom Royal Blue Spinner adapter
         if (getContext() != null) {
             ArrayAdapter<String> adapter = new ArrayAdapter<>(getContext(), R.layout.item_spinner_selected, presets);
             adapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
             spApduPresets.setAdapter(adapter);
         }
 
+        // Step 7: Attach preset item selection listener
         spApduPresets.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -88,17 +106,24 @@ public class EmvApduFragment extends Fragment {
             }
         });
 
+        // Step 8: Attach EXECUTE APDU COMMAND button click listener
         btnSendApdu.setOnClickListener(v -> executeSimulatedApdu());
     }
 
+    /**
+     * Populates CLA, INS, P1, P2, and Data input fields from an {@link ApduCommand} instance.
+     */
     private void fillFields(ApduCommand cmd) {
-        etCla.setText(String.format("%02X", cmd.getCla() & 0xFF));
-        etIns.setText(String.format("%02X", cmd.getIns() & 0xFF));
-        etP1.setText(String.format("%02X", cmd.getP1() & 0xFF));
-        etP2.setText(String.format("%02X", cmd.getP2() & 0xFF));
+        etCla.setText(String.format(Locale.US, "%02X", cmd.getCla() & 0xFF));
+        etIns.setText(String.format(Locale.US, "%02X", cmd.getIns() & 0xFF));
+        etP1.setText(String.format(Locale.US, "%02X", cmd.getP1() & 0xFF));
+        etP2.setText(String.format(Locale.US, "%02X", cmd.getP2() & 0xFF));
         etApduData.setText(HexUtils.bytesToHex(cmd.getData()));
     }
 
+    /**
+     * Parses input parameter hex fields and triggers APDU command simulation via ViewModel.
+     */
     private void executeSimulatedApdu() {
         try {
             byte cla = HexUtils.hexToBytes(etCla.getText().toString().trim())[0];
