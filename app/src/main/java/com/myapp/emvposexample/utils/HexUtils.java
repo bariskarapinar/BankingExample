@@ -3,7 +3,7 @@ package com.myapp.emvposexample.utils;
 import java.util.Locale;
 
 /**
- * Educational Utility Class: Hexadecimal & Binary Cryptographic Data Converter.
+ * Educational Utility Class: Hexadecimal &amp; Binary Cryptographic Data Converter.
  *
  * <p>In EMV smart card and ISO 8583 payment messaging protocols, all low-level communication
  * is transmitted as raw byte streams. This class provides essential utilities to parse, format,
@@ -21,6 +21,7 @@ import java.util.Locale;
  */
 public class HexUtils {
 
+    // Upper-case hexadecimal lookup array for fast bitwise nibble conversion
     private static final char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
 
     /**
@@ -35,7 +36,7 @@ public class HexUtils {
     }
 
     /**
-     * Converts a slice of a byte array into a upper-case hexadecimal string.
+     * Converts a slice of a byte array into a upper-case hexadecimal string using bitwise shift operations.
      *
      * @param bytes  Raw input byte array.
      * @param offset Start index.
@@ -48,9 +49,9 @@ public class HexUtils {
         }
         char[] hexChars = new char[length * 2];
         for (int j = 0; j < length; j++) {
-            int v = bytes[offset + j] & 0xFF;
-            hexChars[j * 2] = HEX_ARRAY[v >>> 4];
-            hexChars[j * 2 + 1] = HEX_ARRAY[v & 0x0F];
+            int v = bytes[offset + j] & 0xFF; // Unsign byte into integer
+            hexChars[j * 2] = HEX_ARRAY[v >>> 4]; // High nibble (upper 4 bits)
+            hexChars[j * 2 + 1] = HEX_ARRAY[v & 0x0F]; // Low nibble (lower 4 bits)
         }
         return new String(hexChars);
     }
@@ -64,12 +65,15 @@ public class HexUtils {
      */
     public static byte[] hexToBytes(String hexString) {
         if (hexString == null) return new byte[0];
+        // Clean non-hexadecimal characters
         String cleaned = hexString.replaceAll("[^0-9A-Fa-f]", "");
+        // Prepend leading zero if odd-length hex string
         if (cleaned.length() % 2 != 0) {
             cleaned = "0" + cleaned;
         }
         int len = cleaned.length();
         byte[] data = new byte[len / 2];
+        // Convert high and low hex character nibbles into raw bytes
         for (int i = 0; i < len; i += 2) {
             data[i / 2] = (byte) ((Character.digit(cleaned.charAt(i), 16) << 4)
                     + Character.digit(cleaned.charAt(i + 1), 16));
@@ -88,9 +92,11 @@ public class HexUtils {
         StringBuilder sb = new StringBuilder();
         int rows = (bytes.length + 15) / 16;
         for (int r = 0; r < rows; r++) {
+            // Row offset header
             sb.append(String.format(Locale.US, "%04X  ", r * 16));
             int start = r * 16;
             int count = Math.min(16, bytes.length - start);
+            // 16 Hex bytes
             for (int i = 0; i < 16; i++) {
                 if (i < count) {
                     int v = bytes[start + i] & 0xFF;
@@ -101,6 +107,7 @@ public class HexUtils {
                 if (i == 7) sb.append(" ");
             }
             sb.append(" |");
+            // ASCII preview
             for (int i = 0; i < count; i++) {
                 char c = (char) (bytes[start + i] & 0xFF);
                 if (c >= 32 && c <= 126) {
