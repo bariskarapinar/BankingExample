@@ -38,6 +38,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Educational UI Fragment: ISO 8583 Message Packer, Unpacker &amp; Bitmap Matrix Inspector.
+ *
+ * <p>Controller for Tab 3 (ISO 8583 Engine). Allows students and engineers to pack, unpack,
+ * inspect 64/128-bit field bitmaps, analyze Field 55 ICC BER-TLV payloads, and search the ISO field catalog.</p>
+
+ * @author Android UI & Controllers Group
+ */
 public class Iso8583Fragment extends Fragment {
 
     private EditText etIsoHex;
@@ -48,6 +56,7 @@ public class Iso8583Fragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        // Step 1: Inflate Tab 3 layout view
         return inflater.inflate(R.layout.fragment_iso8583, container, false);
     }
 
@@ -55,8 +64,10 @@ public class Iso8583Fragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Step 2: Initialize ViewModel
         viewModel = new ViewModelProvider(this).get(Iso8583ViewModel.class);
 
+        // Step 3: Bind UI widgets
         Spinner spIsoPresets = view.findViewById(R.id.spIsoPresets);
         etIsoHex = view.findViewById(R.id.etIsoHex);
         tvIsoHeaderSummary = view.findViewById(R.id.tvIsoHeaderSummary);
@@ -66,10 +77,12 @@ public class Iso8583Fragment extends Fragment {
         Button btnFieldLookupTool = view.findViewById(R.id.btnFieldLookupTool);
         RecyclerView rvIsoFields = view.findViewById(R.id.rvIsoFields);
 
+        // Step 4: Attach RecyclerView adapter
         adapter = new IsoFieldAdapter();
         rvIsoFields.setLayoutManager(new LinearLayoutManager(getContext()));
         rvIsoFields.setAdapter(adapter);
 
+        // Step 5: Observe LiveData state streams
         viewModel.getPackedHex().observe(getViewLifecycleOwner(), hex -> {
             if (hex != null && !hex.equals(etIsoHex.getText().toString())) {
                 etIsoHex.setText(hex);
@@ -89,6 +102,7 @@ public class Iso8583Fragment extends Fragment {
             }
         });
 
+        // Step 6: Configure sample ISO 8583 message presets
         String[] presets = new String[]{
                 "0200 Financial Request (With Field 55 EMV Data)",
                 "0210 Financial Response (Auth Code 123456 & ARPC)",
@@ -114,6 +128,7 @@ public class Iso8583Fragment extends Fragment {
             }
         });
 
+        // Step 7: Attach tool button click listeners
         btnUnpackIso.setOnClickListener(v -> unpackAndDisplay());
         btnMtiInfo.setOnClickListener(v -> displayMtiAndBitmapMatrix());
         if (btnAnalyzeField55 != null) {
@@ -123,14 +138,21 @@ public class Iso8583Fragment extends Fragment {
             btnFieldLookupTool.setOnClickListener(v -> showFieldLookupDialog());
         }
 
+        // Step 8: Apply default 0200 preset
         viewModel.applyPreset(0);
     }
 
+    /**
+     * Executes ISO 8583 stream unpacking via ViewModel.
+     */
     private void unpackAndDisplay() {
         String hex = etIsoHex.getText().toString().trim();
         viewModel.unpackHex(hex);
     }
 
+    /**
+     * Launches Field 55 ICC BER-TLV analysis modal dialog.
+     */
     private void analyzeField55() {
         if (getContext() == null) return;
         String hex = etIsoHex.getText().toString().trim();
@@ -162,6 +184,9 @@ public class Iso8583Fragment extends Fragment {
                 .show();
     }
 
+    /**
+     * Launches Searchable ISO 8583 Field Catalog modal dialog.
+     */
     private void showFieldLookupDialog() {
         if (getContext() == null) return;
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_field_lookup, null);
@@ -191,6 +216,9 @@ public class Iso8583Fragment extends Fragment {
                 .show();
     }
 
+    /**
+     * Filters ISO Field Catalog entries based on user query string.
+     */
     private void updateFieldLookupResults(String query, Collection<IsoFieldSpec> allSpecs, TextView tvResults) {
         String cleanQuery = query.toLowerCase(Locale.US).trim();
         StringBuilder sb = new StringBuilder();
@@ -216,6 +244,9 @@ public class Iso8583Fragment extends Fragment {
         }
     }
 
+    /**
+     * Launches ISO 8583 MTI Classification &amp; 64/128-bit Bitmap Matrix modal dialog.
+     */
     private void displayMtiAndBitmapMatrix() {
         if (getContext() == null) return;
         String hex = etIsoHex.getText().toString().trim();
