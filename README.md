@@ -72,6 +72,26 @@ An ultra-comprehensive, production-grade, pure Java Android reference applicatio
 
 This application is designed as an all-in-one educational textbook, protocol analyzer, message packer/unpacker, APDU inspector, and interactive payment gateway simulator for banking software engineers, POS terminal developers, payment system architects, and cybersecurity researchers.
 
+
+<p align="center">
+   <img src="https://github.com/user-attachments/assets/d0489aaf-5a50-4dae-b9e8-2f89e7d076fe" width="24%">
+  <img src="https://github.com/user-attachments/assets/f9c3f7c3-248c-40a4-b62a-2007ed7342ea" width="24%">
+  <img src="https://github.com/user-attachments/assets/a1654136-0842-4126-a4bb-b4721bf94674" width="24%">
+</p>
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/8cfd2c76-8b81-4c54-b689-018376a4584d" width="24%">
+  <img src="https://github.com/user-attachments/assets/7f03b7ea-ffde-44ed-bdd2-25ea689826b1" width="24%">
+  <img src="https://github.com/user-attachments/assets/829c6d61-ce4b-406d-ae0c-74324016aeba" width="24%">
+</p>
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/2ca6d42b-4506-439e-83ba-565c9bbd1bb8" width="24%">
+  <img src="https://github.com/user-attachments/assets/9f275f6e-8ef9-4b51-96ed-fa1fdccbc3d8" width="24%">
+  
+</p>
+
+
 ### Key Capabilities & Built-in Tools:
 - **Pure Java BER-TLV Parser & Engine**: Parses complex nested BER-TLV structures with multi-byte tags and length specifiers. Automatically generates line-by-line bitwise breakdowns for TVR (Tag 95), AIP (Tag 82), CID (Tag 9F27), and CVM Results (Tag 9F34).
 - **ISO 7816 / EMV APDU Command Generator & Inspector**: Interactive APDU command builder supporting `SELECT PSE/PPSE`, `SELECT AID` (Visa, Mastercard, Troy, Amex), `GPO`, `READ RECORD`, `VERIFY PIN`, and `1st/2nd GENERATE AC`. Includes a complete SW1 SW2 Status Word dictionary lookup.
