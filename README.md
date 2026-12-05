@@ -85,12 +85,6 @@ This application is designed as an all-in-one educational textbook, protocol ana
   <img src="https://github.com/user-attachments/assets/829c6d61-ce4b-406d-ae0c-74324016aeba" width="24%">
 </p>
 
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/2ca6d42b-4506-439e-83ba-565c9bbd1bb8" width="24%">
-  <img src="https://github.com/user-attachments/assets/9f275f6e-8ef9-4b51-96ed-fa1fdccbc3d8" width="24%">
-  
-</p>
-
 
 ### Key Capabilities & Built-in Tools:
 - **Pure Java BER-TLV Parser & Engine**: Parses complex nested BER-TLV structures with multi-byte tags and length specifiers. Automatically generates line-by-line bitwise breakdowns for TVR (Tag 95), AIP (Tag 82), CID (Tag 9F27), and CVM Results (Tag 9F34).
